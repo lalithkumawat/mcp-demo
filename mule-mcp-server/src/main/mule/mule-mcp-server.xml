@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:mcp="http://www.mulesoft.org/schema/mule/mcp"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/mcp http://www.mulesoft.org/schema/mule/mcp/current/mule-mcp.xsd">
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="b4d6a49e-6b7f-4e12-807a-37c6c0e79dea" basePath="/v3.1/" >
+		<http:request-connection protocol="HTTPS" host="restcountries.com" />
+	</http:request-config>
+	<http:request-config name="Holiday_API_HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="54634642-f300-4480-a7b8-b5b9df1c5460" basePath="/v1/" >
+		<http:request-connection protocol="HTTPS" host="holidayapi.com" />
+	</http:request-config>
+	<flow name="get-country-by-name" doc:id="e221cfab-a527-4c67-9741-3516449a47aa" >
+  <mcp:tool-listener doc:name="get-country-by-name" doc:id="63d0yufe0-b3dc-4b1a-a543-62a45da25efe" config-ref="MCP_Server" name="get-country-by-name">
+   <mcp:description ><![CDATA[Get country details by passsing name as uriparams]]></mcp:description>
+   <mcp:parameters-schema ><![CDATA[{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"type": "object",
+	"properties": {
+		"countryName": {
+			"type": "string",
+			"description": "Name of a country",
+			"minimum": 3,
+			"maximum": 100
+		}
+	},
+	"required": [
+		"countryName"
+	]
+}]]></mcp:parameters-schema>
+   <mcp:responses >
+    <mcp:text-tool-response-content text="#[payload.^raw]" />
+   </mcp:responses>
+  </mcp:tool-listener>
+  <logger level="INFO" doc:name="Logger" doc:id="457000bc-d079-486b-b8e9-96f9246dbaef" message="#[flow.name]- Started"/>
+		<!-- [STUDIO:"Toys Data"]<ee:transform doc:name="Toys Data" doc:id="506231ca-4bb5-4197-b31a-8c8aa2530c82" >
+   <ee:message >
+    <ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+{
+ id: 1234,
+ name: "Chewy",
+ country: "USA",
+ city: "New York",
+ productCategories: "DOG_TOYS"  
+}&#93;&#93;></ee:set-payload>
+   </ee:message>
+  </ee:transform> [STUDIO] -->
+		<logger level="INFO" doc:name="Logger1" doc:id="2aaf8d6d-ad64-40b5-bcc0-8ab8363a22b3" message="payload : #[payload]" />
+		<http:request method="GET" doc:name="Get Country Details By Name" doc:id="fe7b33ef-af74-411c-8b3f-9c22cf11115d" config-ref="HTTP_Request_configuration" path="/name/{countryName}">
+			<http:uri-params ><![CDATA[#[output application/java
+---
+{
+	"countryName" : payload.countryName
+}]]]></http:uri-params>
+		</http:request>
+		<logger level="INFO" doc:name="Logger2" doc:id="3c2ef4c9-5766-4ab0-a468-52db42642573" message="payload after calling country api: #[payload.name]" />
+		<ee:transform doc:name="Transform Message" doc:id="5ffdfbec-d1d8-4016-af20-2af4d6e9ab0e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+ 
+</flow>
+ <flow name="get-country-by-region" doc:id="511e0f29-b4a8-4812-84cb-ee0863bd2e15" >
+  <mcp:tool-listener doc:name="get-country-by-region" doc:id="0e2799e1-786a-4d6e-bf92-d31623651862" config-ref="MCP_Server" name="get-country-by-region">
+   <mcp:description ><![CDATA[Get countries' details using region(continents)  as UriParameter]]></mcp:description>
+   <mcp:parameters-schema ><![CDATA[{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+   "region": {
+      "type": "string",
+      "description": "continents like Europe, Asia"
+    },
+    "fields": {
+      "type": "string",
+      "description": "further required fields to be fetched like name, currencies. these fields will be used in queryparams"
+    }
+  },
+  "required": ["region"]
+}]]></mcp:parameters-schema>
+   <mcp:responses >
+    <mcp:text-tool-response-content text="#[payload.^raw]" />
+   </mcp:responses>
+  </mcp:tool-listener>
+  <logger level="INFO" doc:name="Logger" doc:id="9236bd4c-3969-466c-895e-a85f2d64b591" message="#[flow.name]- Started - #[payload]" />
+		<choice doc:name="Choice" doc:id="5116741b-8349-48b1-87d3-2a689b357210" >
+			<when expression="#[isEmpty(payload.fields)]">
+				<http:request method="GET" doc:name="Get Country Details By region" doc:id="fbea232b-6e98-419b-81d7-3d59d5e87b5f" config-ref="HTTP_Request_configuration" path="/region/{region}">
+			<http:uri-params><![CDATA[#[output application/java
+---
+{
+	"region" : payload.region
+}]]]></http:uri-params>
+		</http:request>
+			</when>
+			<otherwise >
+				<http:request method="GET" doc:name="Get Country Details By region" doc:id="c2e99e23-8bc3-4e7d-9413-c0c86daae861" config-ref="HTTP_Request_configuration" path="/region/{region}">
+			<http:uri-params><![CDATA[#[output application/java
+---
+{
+	"region" : payload.region
+}]]]></http:uri-params>
+					<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"fields" : payload.fields
+}]]]></http:query-params>
+		</http:request>
+			</otherwise>
+		</choice>
+		<ee:transform doc:name="Transform Message" doc:id="f038b44b-4bd2-490d-99ff-2a79137e933d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+ 
+</flow>
+	<flow name="mule-mcp-serverFlow" doc:id="4d997c38-fffe-4c68-8178-35f6f685ae7a" >
+		<mcp:tool-listener doc:name="get-holidays-by-country-year" doc:id="41b8def4-395a-49f2-b99d-aa8d32dc370a" config-ref="MCP_Server" name="get-holidays-by-country-year">
+			<mcp:description ><![CDATA[This tool will fetch the holidays of the three later country code and year provided in queryParams]]></mcp:description>
+			<mcp:parameters-schema ><![CDATA[{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+   "country": {
+      "type": "string",
+      "description": "Three or two later country code like IND, US,JP"
+    },
+    "year": {
+      "type": "string",
+      "description": "The year for which holidays need to be fetched"
+    }
+  },
+  "required": ["country", "year"]
+}]]></mcp:parameters-schema>
+			<mcp:responses >
+				<mcp:text-tool-response-content text="#[payload.^raw]"/>
+			</mcp:responses>
+		</mcp:tool-listener>
+		<logger level="INFO" doc:name="Logger" doc:id="9721570c-ab8c-45a4-8008-68f9f658f5e1" message="#[flow.name]- Started - #[payload]" />
+		<http:request method="GET" doc:name="Get Holidays by Country " doc:id="bc245789-b21e-4704-9680-6ea8fe775149" config-ref="Holiday_API_HTTP_Request_configuration" url='#["https://holidayapi.com:443/v1/holidays?key=d5b9ef92-8550-494b-a7f2-5d169e250638&amp;country=" ++ payload.country ++ "&amp;year=" ++ payload.year]'>
+			<http:query-params><![CDATA[#[output application/java
+---
+{
+	"key" : p("holidayAPI.key"),
+	"country" : payload.country,
+	"year": payload.year
+}]]]></http:query-params>
+		</http:request>
+		<ee:transform doc:name="Transform Message" doc:id="242b2afc-481e-422b-8504-5a0e2134073a" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="purchase-order-flow" doc:id="ed6718e0-903e-48a1-93ad-7b86ee7975fc" >
+		<mcp:tool-listener doc:name="get-purchase-order" doc:id="da16ad52-ad23-4259-bb6c-cb4fffd5ae56" config-ref="MCP_Server" name="get-purchase-order" >
+			<mcp:description ><![CDATA[This tool will fetch the employee data]]></mcp:description>
+			<mcp:parameters-schema ><![CDATA[{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {},
+  "required": []
+}]]></mcp:parameters-schema>
+			<mcp:responses >
+				<mcp:text-tool-response-content text="#[payload.^raw]" />
+			</mcp:responses>
+		</mcp:tool-listener>
+		<logger level="INFO" doc:name="Logger" doc:id="ae9e00a3-020d-4f4d-91c7-8dce9dbd71ae" message="purchaseOrder flow started"/>
+		<ee:transform doc:name="Transform Message" doc:id="233cdb16-7077-48a1-9bdb-dd5580c2a9d4">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+[
+  {
+    "purchaseOrderNumber": "PO-2024-001",
+    "vendorCode": "VEN-001",
+    "itemDescription": "Wireless Bluetooth Headphones",
+    "price": 79.99,
+    "quantity": 25
+  },
+  {
+    "purchaseOrderNumber": "PO-2024-002",
+    "vendorCode": "VEN-045",
+    "itemDescription": "Office Desk Lamp LED",
+    "price": 34.50,
+    "quantity": 12
+  },
+  {
+    "purchaseOrderNumber": "PO-2024-003",
+    "vendorCode": "VEN-012",
+    "itemDescription": "Ergonomic Office Chair",
+    "price": 299.00,
+    "quantity": 8
+  },
+  {
+    "purchaseOrderNumber": "PO-2024-004",
+    "vendorCode": "VEN-078",
+    "itemDescription": "USB-C Cable 6ft",
+    "price": 12.99,
+    "quantity": 50
+  },
+  {
+    "purchaseOrderNumber": "PO-2024-005",
+    "vendorCode": "VEN-023",
+    "itemDescription": "Mechanical Keyboard RGB",
+    "price": 145.75,
+    "quantity": 15
+  }
+]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>
